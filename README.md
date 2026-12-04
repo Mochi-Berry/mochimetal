@@ -107,15 +107,67 @@ compile jadi object sendiri, dan link dengan crt0 yang di-generate
 (`_start` → `mt_user_main()` → `cli; hlt` loop). Tanpa itu link gagal dengan
 `undefined reference to '__main'`.
 
+## Controller / board (cross) builds
+
+A controller build is a *cross* build with its own memory map and its own
+flash image. It is never a host link dressed up differently:
+
+```js
+mbjs.compile('c', `
+  typedef unsigned char u8;
+  static volatile u8 *PORT_B = (u8 *)0x25;   /* ATmega328P PORTB */
+  void main(void) {
+    for (;;) { *PORT_B ^= 0x20; for (volatile unsigned long i = 0; i < 30000; i++) {} }
+  }
+`, { target: 'uno', format: 'controller' });
+```
+
+`opts.target` (or `opts.board`/`opts.mcu`) is a board preset; `format:
+'controller'` returns the ELF at `r.path` and the burnable image at
+`r.flashPath` (Intel HEX for AVR, raw binary for ARM). The board is real:
+the ELF is checked as `ELF32/ET_EXEC` and, for AVR, `e_machine = 83`.
+
+| board | mcu | isa | flash image |
+|---|---|---|---|
+| `uno` `nano` `atmega328p` | ATmega328P | avr (avr5) | `.hex` (ihex) |
+| `mega2560` | ATmega2560 | avr (avr6) | `.hex` |
+| `attiny85` | ATtiny85 | avr (avr25) | `.hex` |
+| `bluepill` `stm32f103c8` | STM32F103C8 | arm cortex-m3 | `.bin` |
+| `stm32f407` | STM32F407 | arm cortex-m4 | `.bin` |
+| `pico` `rp2040` | RP2040 | arm cortex-m0+ | `.bin` |
+| `esp32c3` | ESP32-C3 | riscv | `.hex` |
+| `esp32s3` | ESP32-S3 | xtensa | `.bin` |
+
+AVR uses the toolchain's own **device linker script** (a hand-written one
+orphans the `.init8` startup and the link fails); ARM/RISC-V boards get a
+generated `MEMORY/SECTIONS` script from `src/targets.js`.
+
+The optimizer flag is real: measured 279 bytes `-Os` vs 439 bytes `-O0` on
+the blink example above.
+
+**Honesty rule:** if the cross compiler for a board is not installed, the
+error names the exact prefix it wanted (e.g. `no cross compiler for avr
+(board atmega328p) ... wanted one of: avr-gcc`) — it never silently falls
+back to the host toolchain (that produced a Windows `WinMain` link error
+and called it a controller build). The AVR toolchain is discovered only
+after the native layer declares its root:
+
+```js
+import * as MMT from './mochi_modules/mmtool/index.js';
+MMT.crossTools();          // registers the AVR root, then reports prefixes
+```
+
 ## Menjalankan
 
 ```sh
-mbjs.exe --std -m test/smoke.mjs     # 14 assertions
-mbjs.exe --std -m test/formats.mjs   # 20 assertions, tiap format jadi artefak nyata
-mbjs.exe --std -m test/mmtool.mjs    # layer-2 plugin
+mbjs.exe --std -m test/smoke.mjs      # 14 assertions
+mbjs.exe --std -m test/formats.mjs    # 20 assertions, tiap format jadi artefak nyata
+mbjs.exe --std -m test/mmtool.mjs     # layer-2 plugin
+mbjs.exe --std -m test/controller.mjs # 28 assertions, AVR cross build end-to-end
 ```
 
-Status terakhir: **34/34 + mmtool lolos** (semua path tool absolute, `objcopy`, `nasm`, `gcc` hadir).
+Status terakhir: **62/62 hijau** (14 + 20 + 28) + mmtool lolos (semua path
+tool absolute, `objcopy`, `nasm`, `gcc` hadir) dengan avr-gcc 16.1.0.
 
 ## Kontrak engine yang penting
 
