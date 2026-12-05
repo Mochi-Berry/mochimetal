@@ -64,7 +64,8 @@ const CASES = [
   { n: "generator", ts: true, src: `function* g() { yield 42; }\nconsole.log(g().next().value);`, expect: "42" },
   { n: "async/await", ts: true, src: `async function f() { return 42; }\nf().then(x => console.log(x));`, expect: "42" },
   { n: "Promise", ts: true, src: `Promise.resolve(42).then(x => console.log(x));`, expect: "42" },
-  { n: "Symbol", ts: true, src: `const s = Symbol('x');\nconsole.log(42);`, expect: "42" },
+  { n: "Symbol", ts: true, src: `const a = Symbol('x'); const b = Symbol('x');
+console.log(a === b);`, expect: "false", mustInC: ["mochi_symbol_new"] },
   { n: "BigInt", ts: true, src: `const x = 42n;\nconsole.log(String(x));`, expect: "42" },
   { n: "optional chaining ?.", ts: true, src: `const o = { a: 42 };\nconsole.log(o?.a);`, expect: "42" },
   { n: "nullish ??", ts: true, src: `const x = null ?? 42;\nconsole.log(x);`, expect: "42" },
@@ -73,7 +74,8 @@ const CASES = [
   { n: "IIFE", ts: true, src: `const x = (() => { return 42; })();\nconsole.log(x);`, expect: "42" },
   { n: "computed key", ts: true, src: `const k = 'a';\nconst o = { [k]: 42 };\nconsole.log(o.a);`, expect: "42" },
   /* ---- JSX / TSX ---- */
-  { n: "jsx element", ts: true, src: `const el = <div>hi</div>;\nconsole.log(42);`, expect: "42", mustInC: ["el"] },
+  { n: "jsx element", ts: true, src: `const el = <div id="a">hi</div>;
+console.log(el.type + "/" + el.props.id + "/" + el.children[0]);`, expect: "div/a/hi", mustInC: ["createElement"] },
   { n: "tsx generic arrow", ts: true, src: `const f = <T,>(x: T): T => x;\nconsole.log(f(42));`, expect: "42", mustInC: ["f"] },
 ];
 
