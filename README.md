@@ -164,10 +164,13 @@ mbjs.exe --std -m test/smoke.mjs      # 14 assertions
 mbjs.exe --std -m test/formats.mjs    # 20 assertions, tiap format jadi artefak nyata
 mbjs.exe --std -m test/mmtool.mjs     # layer-2 plugin
 mbjs.exe --std -m test/controller.mjs # 28 assertions, AVR cross build end-to-end
+mbjs.exe --std -m test/gap.mjs        # matriks 59 fitur JS/TS/JSX, semuanya harus L3
+mbjs.exe --std -m test/jsx.mjs        # 13 kasus JSX/TSX terfokus (elemen React & Fragment)
 ```
 
 Status terakhir: **62/62 hijau** (14 + 20 + 28) + mmtool lolos (semua path
-tool absolute, `objcopy`, `nasm`, `gcc` hadir) dengan avr-gcc 16.1.0.
+tool absolute, `objcopy`, `nasm`, `gcc` hadir) dengan avr-gcc 16.1.0;
+gap harness **59/59** L3, JSX suite **13/13**.
 
 ## Kontrak engine yang penting
 
